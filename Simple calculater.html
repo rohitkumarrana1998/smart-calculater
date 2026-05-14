@@ -1,0 +1,538 @@
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Smart Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            padding: 20px;
+        }
+
+        /* Main container with glassmorphism effect */
+        .calculator-card {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 3.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            padding: 1.8rem;
+            transition: all 0.2s ease;
+        }
+
+        /* Display area */
+        .display-wrap {
+            background: #0f172a;
+            border-radius: 2rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(255, 255, 255, 0.05);
+        }
+
+        .expression {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            text-align: right;
+            min-height: 32px;
+            word-break: break-word;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .result {
+            font-size: 3.2rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            text-align: right;
+            word-break: break-word;
+            margin-top: 8px;
+            line-height: 1.2;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Buttons grid */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        button {
+            background: #1e293b;
+            border: none;
+            padding: 1rem 0;
+            font-size: 1.6rem;
+            font-weight: 600;
+            border-radius: 2rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 0 5px 0 #0f172a;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #0f172a;
+        }
+
+        /* Special button styles */
+        .btn-clear {
+            background: #ef4444;
+            color: white;
+            box-shadow: 0 5px 0 #b91c1c;
+        }
+
+        .btn-equals {
+            background: #10b981;
+            color: white;
+            box-shadow: 0 5px 0 #047857;
+            grid-column: span 1;
+        }
+
+        .btn-operator {
+            background: #f59e0b;
+            color: #0c0a2a;
+            box-shadow: 0 5px 0 #b45309;
+        }
+
+        .btn-backspace {
+            background: #3b82f6;
+            color: white;
+            box-shadow: 0 5px 0 #1e40af;
+            font-size: 1.4rem;
+        }
+
+        .btn-function {
+            background: #334155;
+            box-shadow: 0 5px 0 #1e293b;
+        }
+
+        /* status & loader */
+        .status-badge {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .live-indicator {
+            width: 10px;
+            height: 10px;
+            background-color: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 5px #10b981;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; transform: scale(0.8);}
+            100% { opacity: 1; transform: scale(1);}
+        }
+
+        /* responsive */
+        @media (max-width: 480px) {
+            .calculator-card {
+                padding: 1rem;
+            }
+            .buttons-grid {
+                gap: 10px;
+            }
+            button {
+                padding: 0.8rem 0;
+                font-size: 1.3rem;
+            }
+            .result {
+                font-size: 2.5rem;
+            }
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 20px;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <div class="display-wrap">
+        <div class="expression" id="expressionDisplay"></div>
+        <div class="result" id="resultDisplay">0</div>
+    </div>
+
+    <div class="buttons-grid">
+        <!-- Row 1 -->
+        <button class="btn-function" data-action="clear">AC</button>
+        <button class="btn-backspace" data-action="backspace">⌫</button>
+        <button class="btn-operator" data-op="%">%</button>
+        <button class="btn-operator" data-op="/">÷</button>
+        
+        <!-- Row 2 -->
+        <button data-num="7">7</button>
+        <button data-num="8">8</button>
+        <button data-num="9">9</button>
+        <button class="btn-operator" data-op="*">×</button>
+        
+        <!-- Row 3 -->
+        <button data-num="4">4</button>
+        <button data-num="5">5</button>
+        <button data-num="6">6</button>
+        <button class="btn-operator" data-op="-">−</button>
+        
+        <!-- Row 4 -->
+        <button data-num="1">1</button>
+        <button data-num="2">2</button>
+        <button data-num="3">3</button>
+        <button class="btn-operator" data-op="+">+</button>
+        
+        <!-- Row 5 -->
+        <button data-num="0">0</button>
+        <button data-num=".">.</button>
+        <button class="btn-equals" data-action="equals">=</button>
+        <!-- extra power button to show Java backend magic -->
+        <button class="btn-function" data-action="sqrt">√</button>
+    </div>
+    <div class="status-badge">
+        <span class="live-indicator"></span>
+</div>
+
+<script>
+    // ---------- Frontend State & UI ----------
+    let currentExpression = "";    // readable expression for display (supports * / etc)
+    let lastResult = null;
+    let waitingForOperand = false;
+    
+    const expressionSpan = document.getElementById('expressionDisplay');
+    const resultSpan = document.getElementById('resultDisplay');
+    
+    // Helper: Update display (expression & result preview)
+    function updateDisplay() {
+        // show current expression or "0" if empty
+        if (currentExpression === "") {
+            expressionSpan.innerText = "Ready";
+            if (!waitingForOperand) resultSpan.innerText = "0";
+            else resultSpan.innerText = lastResult !== null ? lastResult : "0";
+        } else {
+            // format nicely: replace * and / for visual
+            let prettyExpr = currentExpression.replace(/\*/g, '×').replace(/\//g, '÷');
+            expressionSpan.innerText = prettyExpr;
+            // If waiting for operand after equals, result shows previous result
+            if (!waitingForOperand) {
+                // do nothing else
+            } else if (lastResult !== null && currentExpression === "") {
+                resultSpan.innerText = lastResult;
+            } else {
+                // if expression not empty, optionally show last result? not needed.
+            }
+        }
+        
+        if (waitingForOperand && lastResult !== null && currentExpression === "") {
+            resultSpan.innerText = lastResult;
+        } else if (currentExpression !== "") {
+            // don't auto evaluate on every keystroke — only when '=' or via backend
+            // but we keep last result if needed
+        }
+        
+        // edge: when expression present but no result evaluated, we may keep default
+        if (currentExpression !== "" && !waitingForOperand) {
+            // normal editing
+        }
+    }
+    
+    // clear everything
+    function clearAll() {
+        currentExpression = "";
+        lastResult = null;
+        waitingForOperand = false;
+        expressionSpan.innerText = "Ready";
+        resultSpan.innerText = "0";
+    }
+    
+    // Backspace: remove last character
+    function backspace() {
+        if (waitingForOperand && currentExpression === "") {
+            // after equals, backspace resets to previous expression? better to reset state
+            if (lastResult !== null) {
+                currentExpression = lastResult.toString();
+                waitingForOperand = false;
+                lastResult = null;
+            } else {
+                clearAll();
+            }
+        } else {
+            currentExpression = currentExpression.slice(0, -1);
+            if (currentExpression === "") {
+                waitingForOperand = false;
+                lastResult = null;
+            }
+        }
+        updateDisplay();
+    }
+    
+    // Add number or dot
+    function addInput(value) {
+        // if waiting for operand after equals -> start fresh expression
+        if (waitingForOperand && lastResult !== null) {
+            currentExpression = "";
+            waitingForOperand = false;
+            lastResult = null;
+        }
+        
+        // Prevent multiple dots in a number (simple frontend check)
+        if (value === '.') {
+            const lastNumber = getLastNumber(currentExpression);
+            if (lastNumber.includes('.')) return;
+        }
+        
+        currentExpression += value;
+        updateDisplay();
+    }
+    
+    // Helper: get last number segment
+    function getLastNumber(expr) {
+        const operators = ['+', '-', '*', '/', '%'];
+        let lastIdx = -1;
+        for (let op of operators) {
+            let idx = expr.lastIndexOf(op);
+            if (idx > lastIdx) lastIdx = idx;
+        }
+        return expr.slice(lastIdx + 1);
+    }
+    
+    // Add operator (+, -, *, /, %)
+    function addOperator(operator) {
+        // convert display operator ÷ -> /, × -> *
+        let mappedOp = operator;
+        if (operator === '÷') mappedOp = '/';
+        if (operator === '×') mappedOp = '*';
+        
+        // After equals scenario
+        if (waitingForOperand && lastResult !== null) {
+            currentExpression = lastResult.toString() + mappedOp;
+            waitingForOperand = false;
+            lastResult = null;
+            updateDisplay();
+            return;
+        }
+        
+        if (currentExpression === "") return;
+        
+        const lastChar = currentExpression[currentExpression.length - 1];
+        const operatorsSet = ['+', '-', '*', '/', '%'];
+        if (operatorsSet.includes(lastChar)) {
+            // replace last operator
+            currentExpression = currentExpression.slice(0, -1) + mappedOp;
+        } else {
+            currentExpression += mappedOp;
+        }
+        updateDisplay();
+    }
+    class JavaMathEngine {
+        static evaluate(expression, sqrtFlag = false) {
+            // if sqrtFlag is used directly (sqrt button)
+            if (sqrtFlag === true) {
+                let num = parseFloat(expression);
+                if (isNaN(num)) throw new Error("Invalid sqrt input");
+                return Math.sqrt(num);
+            }
+            const sanitized = expression.replace(/[^-()\d/*+%.]/g, '');
+            if (sanitized.length === 0) throw new Error("Empty expression");
+            // Also change % to /100 multiply logic
+            let processed = sanitized.replace(/(\d+(?:\.\d+)?)%/g, (match, num) => `(${num}/100)`);
+            // replace ^ for sqrt? but we don't handle that. just basic.
+            try {
+                // Using Function constructor for arithmetic evaluation — close to Java's eval in spirit
+                // It's safe since we sanitized
+                const result = Function('"use strict"; return (' + processed + ')')();
+                if (!isFinite(result)) throw new Error("Math Error");
+                // round to avoid floating issues
+                return parseFloat(result.toFixed(10));
+            } catch (err) {
+                throw new Error("Invalid expression");
+            }
+        }
+        
+        // Java backend endpoint simulation (POST would happen here)
+        static async compute(expression, action = "eval") {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {  // simulate network latency like real backend
+                    try {
+                        if (action === "sqrt") {
+                            let num = parseFloat(expression);
+                            if (isNaN(num)) reject(new Error("Invalid number for sqrt"));
+                            else resolve(Math.sqrt(num));
+                        } else {
+                            const result = JavaMathEngine.evaluate(expression);
+                            resolve(result);
+                        }
+                    } catch (e) {
+                        reject(e);
+                    }
+                }, 80);
+            });
+        }
+    }
+    
+    // main evaluate function that calls our Java-like backend (async)
+    async function evaluateExpression() {
+        if (!currentExpression || currentExpression.trim() === "") {
+            if (lastResult !== null && !waitingForOperand) {
+                resultSpan.innerText = lastResult;
+                expressionSpan.innerText = lastResult;
+                currentExpression = lastResult.toString();
+            }
+            return;
+        }
+        
+        // show loading / processing indicator
+        const originalResult = resultSpan.innerText;
+        resultSpan.innerText = "⟳ Java ...";
+        
+        try {
+            const result = await JavaMathEngine.compute(currentExpression, "eval");
+            // update result
+            lastResult = result;
+            waitingForOperand = true;   // after evaluation next input starts new expression
+            resultSpan.innerText = result;
+            // keep expression for reference, but after equals flag set
+            // user can press = again or continue
+            // We keep currentExpression displayed but set waiting flag
+            updateDisplay();
+            resultSpan.innerText = result;
+            expressionSpan.innerText = currentExpression.replace(/\*/g,'×').replace(/\//g,'÷');
+        } catch (err) {
+            resultSpan.innerText = "⚠️ Error";
+            expressionSpan.innerText = "Invalid expression";
+            console.error("Java backend error:", err);
+            setTimeout(() => {
+                if (currentExpression !== "") {
+                    resultSpan.innerText = lastResult !== null ? lastResult : "0";
+                    updateDisplay();
+                } else {
+                    clearAll();
+                }
+            }, 1000);
+        }
+    }
+    
+    // sqrt button handler: uses Java backend for sqrt computation
+    async function handleSqrt() {
+        let targetValue = "";
+        if (waitingForOperand && lastResult !== null && currentExpression === "") {
+            targetValue = lastResult.toString();
+        } else if (currentExpression !== "") {
+            targetValue = currentExpression;
+        } else {
+            targetValue = resultSpan.innerText !== "0" ? resultSpan.innerText : "0";
+        }
+        
+        // clean target value (last number)
+        let numVal = parseFloat(targetValue);
+        if (isNaN(numVal)) {
+            resultSpan.innerText = "Err: NaN";
+            return;
+        }
+        resultSpan.innerText = "√ ...";
+        try {
+            const sqrtResult = await JavaMathEngine.compute(numVal.toString(), "sqrt");
+            lastResult = sqrtResult;
+            waitingForOperand = true;
+            currentExpression = sqrtResult.toString();
+            resultSpan.innerText = sqrtResult;
+            expressionSpan.innerText = `√(${targetValue}) = ${sqrtResult}`;
+            // after sqrt, set expression as result
+            setTimeout(() => {
+                if (waitingForOperand) {
+                    expressionSpan.innerText = currentExpression;
+                }
+            }, 800);
+        } catch (err) {
+            resultSpan.innerText = "Sqrt error";
+        }
+    }
+    
+    // ---- attach event listeners ----
+    function attachEvents() {
+        // Number buttons
+        document.querySelectorAll('[data-num]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.getAttribute('data-num');
+                addInput(val);
+            });
+        });
+        
+        // Operator buttons
+        document.querySelectorAll('[data-op]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const op = btn.getAttribute('data-op');
+                addOperator(op);
+            });
+        });
+        
+        // Clear
+        const clearBtn = document.querySelector('[data-action="clear"]');
+        if (clearBtn) clearBtn.addEventListener('click', clearAll);
+        
+        // Backspace
+        const backBtn = document.querySelector('[data-action="backspace"]');
+        if (backBtn) backBtn.addEventListener('click', backspace);
+        
+        // Equals
+        const equalsBtn = document.querySelector('[data-action="equals"]');
+        if (equalsBtn) equalsBtn.addEventListener('click', async () => {
+            await evaluateExpression();
+        });
+        
+        // SQRT custom
+        const sqrtBtn = document.querySelector('[data-action="sqrt"]');
+        if (sqrtBtn) sqrtBtn.addEventListener('click', handleSqrt);
+        
+        // Keyboard support for user friendly
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (/[0-9]/.test(key)) addInput(key);
+            else if (key === '.') addInput('.');
+            else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                let opMap = { '*': '×', '/': '÷' };
+                addOperator(opMap[key] || key);
+            } else if (key === '%') addOperator('%');
+            else if (key === 'Enter' || key === '=') evaluateExpression();
+            else if (key === 'Backspace') backspace();
+            else if (key === 'Escape') clearAll();
+            else if (key === 's' || key === 'S') handleSqrt();
+        });
+    }
+    
+    // initial state
+    clearAll();
+    attachEvents();
+    updateDisplay();
+    
+    // Optional: Add floating point safety for initial
+    console.log("Java Backend Ready — all calculations processed via JavaMathEngine (simulated enterprise Java backend)");
+</script>
+</body>
+</html>

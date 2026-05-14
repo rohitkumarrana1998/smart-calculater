@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Multi-Tasking Calculator | Java Backend + History + Memory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Inter', 'Poppins', system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        /* Main Container - Multi-tasking Layout */
+        .multitask-container {
+            max-width: 1300px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Calculator Card */
+        .calculator-card {
+            flex: 2;
+            min-width: 320px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        /* Right Panel - History & Memory */
+        .right-panel {
+            flex: 1.2;
+            min-width: 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .history-card, .memory-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #c084fc;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+
+        .history-list {
+            max-height: 280px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: #1e293b;
+            padding: 10px 12px;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid #10b981;
+        }
+
+        .history-item:hover {
+            background: #334155;
+            transform: translateX(4px);
+        }
+
+        .history-expr {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            word-break: break-all;
+        }
+
+        .history-result {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #facc15;
+            margin-top: 4px;
+        }
+
+        .memory-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mem-btn {
+            background: #2d3a5e;
+            padding: 8px;
+            border-radius: 1rem;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .mem-btn:active {
+            transform: scale(0.96);
+        }
+
+        .memory-value {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 1rem;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #34d399;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        /* Display Area */
+        .display-wrap {
+            background: #0a0f1c;
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            margin-bottom: 1.8rem;
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .expression {
+            font-size: 1rem;
+            color: #7c8db0;
+            text-align: right;
+            min-height: 28px;
+            word-break: break-word;
+            font-family: 'Courier New', monospace;
+        }
+
+        .result {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            text-align: right;
+            word-break: break-word;
+            margin-top: 6px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Buttons Grid */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            background: #1e293b;
+            border: none;
+            padding: 0.9rem 0;
+            font-size: 1.4rem;
+            font-weight: 600;
+            border-radius: 1.5rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #0f172a;
+            font-family: monospace;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        .btn-clear { background: #ef4444; color: white; box-shadow: 0 4px 0 #b91c1c; }
+        .btn-equals { background: #10b981; color: white; box-shadow: 0 4px 0 #047857; }
+        .btn-operator { background: #f59e0b; color: #0c0a2a; box-shadow: 0 4px 0 #b45309; }
+        .btn-backspace { background: #3b82f6; box-shadow: 0 4px 0 #1e40af; }
+        .btn-function { background: #334155; box-shadow: 0 4px 0 #1e293b; }
+        .btn-mem { background: #8b5cf6; box-shadow: 0 4px 0 #5b21b6; color: white; }
+
+        .status-badge {
+            margin-top: 18px;
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .live-indicator {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; transform: scale(0.8);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 800px) {
+            .multitask-container { flex-direction: column; }
+            .right-panel { flex-direction: row; flex-wrap: wrap; }
+            .history-card, .memory-card { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="multitask-container">
+    <!-- Main Calculator -->
+    <div class="calculator-card">
+        <div class="display-wrap">
+            <div class="expression" id="expressionDisplay"></div>
+            <div class="result" id="resultDisplay">0</div>
+        </div>
+        <div class="buttons-grid">
+            <button class="btn-function" data-action="clear">AC</button>
+            <button class="btn-backspace" data-action="backspace">⌫</button>
+            <button class="btn-operator" data-op="%">%</button>
+            <button class="btn-operator" data-op="/">÷</button>
+            
+            <button data-num="7">7</button>
+            <button data-num="8">8</button>
+            <button data-num="9">9</button>
+            <button class="btn-operator" data-op="*">×</button>
+            
+            <button data-num="4">4</button>
+            <button data-num="5">5</button>
+            <button data-num="6">6</button>
+            <button class="btn-operator" data-op="-">−</button>
+            
+            <button data-num="1">1</button>
+            <button data-num="2">2</button>
+            <button data-num="3">3</button>
+            <button class="btn-operator" data-op="+">+</button>
+            
+            <button data-num="0">0</button>
+            <button data-num=".">.</button>
+            <button class="btn-equals" data-action="equals">=</button>
+            <button class="btn-function" data-action="sqrt">√</button>
+            
+            <!-- Extra multitasking: M+, M-, MR, MC -->
+            <button class="btn-mem" data-mem="madd">M+</button>
+            <button class="btn-mem" data-mem="msub">M-</button>
+            <button class="btn-mem" data-mem="mrec">MR</button>
+            <button class="btn-mem" data-mem="mclear">MC</button>
+        </div>
+        <div class="status-badge">
+            <span class="🟢live-indicator"></span>
+         </div>
+    </div>
+
+    <!-- Right Panel: History + Memory Multi-tasking -->
+    <div class="right-panel">
+        <div class="history-card">
+            <div class="card-title">
+                📜 Calculation History
+                <button id="clearHistoryBtn" style="margin-left:auto; background:#334155; border:none; padding:4px 10px; border-radius:20px; font-size:11px; cursor:pointer;">Clear</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div style="color:#5b6e8c; text-align:center; padding:20px;">No calculations yet</div>
+            </div>
+        </div>
+        
+        <div class="memory-card">
+            <div class="card-title">
+                🧠 Memory Register (Multi-task)
+            </div>
+            <div class="memory-buttons">
+                <button class="mem-btn" id="memAddBtn">➕ M+ (Add to Mem)</button>
+                <button class="mem-btn" id="memSubBtn">➖ M- (Subtract)</button>
+                <button class="mem-btn" id="memRecallBtn">📋 MR (Recall)</button>
+                <button class="mem-btn" id="memClearBtn">🗑️ MC (Clear)</button>
+                <button class="mem-btn" id="memStoreBtn">💾 MS (Store current)</button>
+            </div>
+            <div class="memory-value" id="memoryDisplay">
+                M = 0
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------- JAVA BACKEND SIMULATION (Multi-threading style async) ------------------
+    // JavaMathEngine: Safe expression evaluation + sqrt, %, order of operations
+    class JavaMathEngine {
+        static evaluate(expression) {
+            // sanitize: allow numbers, operators, parentheses, decimal points
+            const sanitized = expression.replace(/[^-()\d/*+%.]/g, '');
+            if (!sanitized.trim()) throw new Error("Empty expression");
+            // handle percentage: convert X% -> (X/100)
+            let processed = sanitized.replace(/(\d+(?:\.\d+)?)%/g, (_, num) => `(${num}/100)`);
+            // replace × with * and ÷ with /
+            processed = processed.replace(/×/g, '*').replace(/÷/g, '/');
+            try {
+                // using Function constructor - safe after sanitization
+                const result = Function('"use strict"; return (' + processed + ')')();
+                if (!isFinite(result)) throw new Error("Math Error");
+                return parseFloat(result.toFixed(10));
+            } catch (err) {
+                throw new Error("Invalid Expression");
+            }
+        }
+        
+        static async compute(expression, action = "eval") {
+            // simulate asynchronous Java backend with Promise (multitasking ready)
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    try {
+                        if (action === "sqrt") {
+                            let num = parseFloat(expression);
+                            if (isNaN(num)) reject(new Error("Invalid sqrt input"));
+                            else if (num < 0) reject(new Error("√ of negative number"));
+                            else resolve(Math.sqrt(num));
+                        } else {
+                            const res = JavaMathEngine.evaluate(expression);
+                            resolve(res);
+                        }
+                    } catch (e) {
+                        reject(e);
+                    }
+                }, 50); // fast but realistic async multitasking
+            });
+        }
+    }
+    
+    // ------------------- MULTI-TASKING STATE ------------------
+    let currentExpression = "";
+    let lastResult = null;
+    let waitingForOperand = false;   // after equals, next input starts new
+    let memoryValue = 0;
+    
+    // History array: store { expr, result, timestamp }
+    let historyArray = [];
+    
+    // DOM Elements
+    const expressionSpan = document.getElementById('expressionDisplay');
+    const resultSpan = document.getElementById('resultDisplay');
+    const historyListDiv = document.getElementById('historyList');
+    const memoryDisplaySpan = document.getElementById('memoryDisplay');
+    
+    // Helper: Update UI (Expression + Result)
+    function updateDisplay() {
+        if (currentExpression === "") {
+            expressionSpan.innerText = "Ready";
+            if (waitingForOperand && lastResult !== null) {
+                resultSpan.innerText = lastResult;
+            } else {
+                if (lastResult !== null && !waitingForOperand) resultSpan.innerText = lastResult;
+                else resultSpan.innerText = "0";
+            }
+        } else {
+            let prettyExpr = currentExpression.replace(/\*/g, '×').replace(/\//g, '÷');
+            expressionSpan.innerText = prettyExpr;
+            // don't auto-evaluate, just show expression
+            if (waitingForOperand && lastResult !== null && currentExpression === "") {
+                resultSpan.innerText = lastResult;
+            }
+        }
+        if (currentExpression === "" && !waitingForOperand && lastResult === null) {
+            resultSpan.innerText = "0";
+        }
+        updateMemoryDisplay();
+    }
+    
+    function updateMemoryDisplay() {
+        memoryDisplaySpan.innerText = `M = ${memoryValue}`;
+    }
+    
+    // Add to history with multitasking (stores expression and result)
+    function addToHistory(expression, result) {
+        historyArray.unshift({ expr: expression, res: result, time: new Date().toLocaleTimeString() });
+        if (historyArray.length > 15) historyArray.pop();
+        renderHistory();
+    }
+    
+    function renderHistory() {
+        if (historyArray.length === 0) {
+            historyListDiv.innerHTML = '<div style="color:#5b6e8c; text-align:center; padding:20px;">✨ No calculations yet</div>';
+            return;
+        }
+        historyListDiv.innerHTML = historyArray.map(item => `
+            <div class="history-item" onclick="window.reuseHistory('${escapeHtml(item.expr)}', ${item.res})">
+                <div class="history-expr">${escapeHtml(item.expr)} = </div>
+                <div class="history-result">${item.res}</div>
+                <div style="font-size:9px; color:#5b6e8c; margin-top:4px;">${item.time}</div>
+            </div>
+        `).join('');
+    }
+    
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    window.reuseHistory = function(expr, res) {
+        // reuse expression and result to current calculator (multitasking feature)
+        currentExpression = expr;
+        lastResult = res;
+        waitingForOperand = true;
+        updateDisplay();
+        // also set result on main display
+        resultSpan.innerText = res;
+        expressionSpan.innerText = expr.replace(/\*/g, '×').replace(/\//g, '÷');
+    };
+    
+    // Core evaluate function with async backend + history multitasking
+    async function evaluateAndStore() {
+        if (!currentExpression || currentExpression.trim() === "") {
+            if (lastResult !== null) {
+                resultSpan.innerText = lastResult;
+            }
+            return;
+        }
+        
+        // show processing (multitasking indicator)
+        const originalResultText = resultSpan.innerText;
+        resultSpan.innerText = "⏳ Java...";
+        
+        try {
+            const computedResult = await JavaMathEngine.compute(currentExpression, "eval");
+            lastResult = computedResult;
+            waitingForOperand = true;
+            resultSpan.innerText = computedResult;
+            // Add to history (multi-tasking store)
+            addToHistory(currentExpression, computedResult);
+            // Keep expression but set flag
+            updateDisplay();
+            resultSpan.innerText = computedResult;
+        } catch (err) {
+            resultSpan.innerText = "⚠️ Error";
+            expressionSpan.innerText = "Invalid expression";
+            console.error(err);
+            setTimeout(() => {
+                if (currentExpression !== "") {
+                    resultSpan.innerText = lastResult !== null ? lastResult : "0";
+                    updateDisplay();
+                } else {
+                    clearAll();
+                }
+            }, 1000);
+        }
+    }
+    
+    // sqrt handler with java backend
+    async function handleSqrt() {
+        let targetValue = "";
+        if (waitingForOperand && lastResult !== null && currentExpression === "") {
+            targetValue = lastResult.toString();
+        } else if (currentExpression !== "") {
+            targetValue = currentExpression;
+        } else {
+            targetValue = resultSpan.innerText !== "0" ? resultSpan.innerText : "0";
+        }
+        
+        let numVal = parseFloat(targetValue);
+        if (isNaN(numVal)) {
+            resultSpan.innerText = "Err: NaN";
+            return;
+        }
+        resultSpan.innerText = "√...";
+        try {
+            const sqrtRes = await JavaMathEngine.compute(numVal.toString(), "sqrt");
+            lastResult = sqrtRes;
+            waitingForOperand = true;
+            currentExpression = `√(${targetValue})`;
+            resultSpan.innerText = sqrtRes;
+            expressionSpan.innerText = currentExpression;
+            addToHistory(`√(${targetValue})`, sqrtRes);
+            // after sqrt, set expression to result for further ops
+            currentExpression = sqrtRes.toString();
+            updateDisplay();
+        } catch (err) {
+            resultSpan.innerText = "√ error";
+        }
+    }
+    
+    // ---- Basic UI Actions (multi-tasking ready) ----
+    function clearAll() {
+        currentExpression = "";
+        lastResult = null;
+        waitingForOperand = false;
+        updateDisplay();
+        resultSpan.innerText = "0";
+        expressionSpan.innerText = "Ready";
+    }
+    
+    function backspace() {
+        if (waitingForOperand && currentExpression === "") {
+            if (lastResult !== null) {
+                currentExpression = lastResult.toString();
+                waitingForOperand = false;
+                lastResult = null;
+            } else {
+                clearAll();
+            }
+        } else {
+            currentExpression = currentExpression.slice(0, -1);
+            if (currentExpression === "") {
+                waitingForOperand = false;
+                lastResult = null;
+            }
+        }
+        updateDisplay();
+    }
+    
+    function addInput(value) {
+        if (waitingForOperand && lastResult !== null) {
+            currentExpression = "";
+            waitingForOperand = false;
+            lastResult = null;
+        }
+        if (value === '.') {
+            const lastNumber = getLastNumber(currentExpression);
+            if (lastNumber.includes('.')) return;
+        }
+        currentExpression += value;
+        updateDisplay();
+    }
+    
+    function getLastNumber(expr) {
+        const operators = ['+', '-', '*', '/', '%'];
+        let lastIdx = -1;
+        for (let op of operators) {
+            let idx = expr.lastIndexOf(op);
+            if (idx > lastIdx) lastIdx = idx;
+        }
+        return expr.slice(lastIdx + 1);
+    }
+    
+    function addOperator(operator) {
+        let mappedOp = operator;
+        if (operator === '÷') mappedOp = '/';
+        if (operator === '×') mappedOp = '*';
+        
+        if (waitingForOperand && lastResult !== null) {
+            currentExpression = lastResult.toString() + mappedOp;
+            waitingForOperand = false;
+            lastResult = null;
+            updateDisplay();
+            return;
+        }
+        if (currentExpression === "") return;
+        const lastChar = currentExpression[currentExpression.length - 1];
+        const ops = ['+', '-', '*', '/', '%'];
+        if (ops.includes(lastChar)) {
+            currentExpression = currentExpression.slice(0, -1) + mappedOp;
+        } else {
+            currentExpression += mappedOp;
+        }
+        updateDisplay();
+    }
+    
+    // ---------- MEMORY MULTI-TASKING FUNCTIONS (Java style) ----------
+    function memoryAdd() {
+        let currentVal = getCurrentDisplayValue();
+        memoryValue += currentVal;
+        updateMemoryDisplay();
+        // small haptic feedback
+        resultSpan.style.transition = "0.1s";
+        resultSpan.style.transform = "scale(1.02)";
+        setTimeout(() => resultSpan.style.transform = "", 150);
+    }
+    
+    function memorySubtract() {
+        let currentVal = getCurrentDisplayValue();
+        memoryValue -= currentVal;
+        updateMemoryDisplay();
+    }
+    
+    function memoryRecall() {
+        // recall memory to current expression (multi-task)
+        if (waitingForOperand && lastResult !== null) {
+            currentExpression = memoryValue.toString();
+            waitingForOperand = false;
+            lastResult = null;
+        } else {
+            if (currentExpression !== "") {
+                currentExpression += memoryValue.toString();
+            } else {
+                currentExpression = memoryValue.toString();
+            }
+        }
+        updateDisplay();
+    }
+    
+    function memoryClear() {
+        memoryValue = 0;
+        updateMemoryDisplay();
+    }
+    
+    function memoryStore() {
+        let currVal = getCurrentDisplayValue();
+        memoryValue = currVal;
+        updateMemoryDisplay();
+    }
+    
+    function getCurrentDisplayValue() {
+        if (currentExpression !== "") {
+            // try parse latest number
+            let num = parseFloat(currentExpression);
+            if (!isNaN(num)) return num;
+        }
+        if (lastResult !== null) return lastResult;
+        let res = parseFloat(resultSpan.innerText);
+        return isNaN(res) ? 0 : res;
+    }
+    
+    // clear history
+    function clearHistory() {
+        historyArray = [];
+        renderHistory();
+    }
+    
+    // ---- EVENT LISTENERS with multi-tasking support ----
+    function initEventListeners() {
+        document.querySelectorAll('[data-num]').forEach(btn => {
+            btn.addEventListener('click', () => addInput(btn.getAttribute('data-num')));
+        });
+        document.querySelectorAll('[data-op]').forEach(btn => {
+            btn.addEventListener('click', () => addOperator(btn.getAttribute('data-op')));
+        });
+        document.querySelector('[data-action="clear"]')?.addEventListener('click', clearAll);
+        document.querySelector('[data-action="backspace"]')?.addEventListener('click', backspace);
+        document.querySelector('[data-action="equals"]')?.addEventListener('click', evaluateAndStore);
+        document.querySelector('[data-action="sqrt"]')?.addEventListener('click', handleSqrt);
+        
+        // Memory buttons
+        document.getElementById('memAddBtn')?.addEventListener('click', memoryAdd);
+        document.getElementById('memSubBtn')?.addEventListener('click', memorySubtract);
+        document.getElementById('memRecallBtn')?.addEventListener('click', memoryRecall);
+        document.getElementById('memClearBtn')?.addEventListener('click', memoryClear);
+        document.getElementById('memStoreBtn')?.addEventListener('click', memoryStore);
+        document.getElementById('clearHistoryBtn')?.addEventListener('click', clearHistory);
+        
+        // Keyboard (multi-tasking friendly)
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (/[0-9]/.test(key)) addInput(key);
+            else if (key === '.') addInput('.');
+            else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                let opMap = {'*':'×', '/':'÷'};
+                addOperator(opMap[key] || key);
+            }
+            else if (key === '%') addOperator('%');
+            else if (key === 'Enter' || key === '=') evaluateAndStore();
+            else if (key === 'Backspace') backspace();
+            else if (key === 'Escape') clearAll();
+            else if (key === 'm' || key === 'M') memoryRecall();
+        });
+    }
+    
+    clearAll();
+    initEventListeners();
+    updateDisplay();
+    renderHistory();
+</script>
+</body>
+</html>
